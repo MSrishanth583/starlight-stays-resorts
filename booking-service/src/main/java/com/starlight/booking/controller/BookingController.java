@@ -226,9 +226,19 @@ public class BookingController {
     // 4. GET BOOKING BY ID
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> get(@PathVariable Long id) {
+    public ResponseEntity<?> get(
+            @RequestHeader("Authorization") String auth,
+            @PathVariable Long id) {
 
-        return ResponseEntity.of(repo.findById(id));
+        Long uid = currentUser(auth);
+        Booking booking = repo.findById(id).orElse(null);
+        if (booking == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!booking.getUserId().equals(uid) && !"ADMIN".equals(jwt.role(token(auth)))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Not your booking");
+        }
+        return ResponseEntity.ok(booking);
     }
 
     // 5. CANCEL BOOKING - NO EMAIL

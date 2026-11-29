@@ -24,9 +24,9 @@ public class RoomController {
     private final RoomRepository repo;
     private final RestTemplate restTemplate;
 
-    public RoomController(RoomRepository repo) {
+    public RoomController(RoomRepository repo, RestTemplate restTemplate) {
         this.repo = repo;
-        this.restTemplate = new RestTemplate();
+        this.restTemplate = restTemplate;
     }
 
     @PostMapping
@@ -100,7 +100,7 @@ public class RoomController {
         if (location != null && !location.isBlank()) {
 
             String url =
-                "http://localhost:8084/api/properties/search?location="
+                "http://property-service/api/properties/search?location="
                 + java.net.URLEncoder.encode(
                     location,
                     java.nio.charset.StandardCharsets.UTF_8

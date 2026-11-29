@@ -14,12 +14,14 @@ import java.util.Set;
 @Component
 public class JwtGatewayFilter implements GlobalFilter, Ordered {
  private final SecretKey key;
- public JwtGatewayFilter(@Value("${jwt.secret:StarlightStaysSuperSecretKeyForReview2026MustBeAtLeast32Chars}") String secret){
+ public JwtGatewayFilter(@Value("${jwt.secret}") String secret){
   key=Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
  }
  public Mono<Void> filter(ServerWebExchange ex, GatewayFilterChain chain){
   String path=ex.getRequest().getURI().getPath();
-  if(path.equals("/api/auth/register") || path.equals("/api/auth/login") || path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs")) return chain.filter(ex);
+  if(path.equals("/api/auth/register") || path.equals("/api/auth/login")
+      || path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs")
+      || path.equals("/actuator/health") || path.startsWith("/actuator/health/")) return chain.filter(ex);
   String header=ex.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
   try {
    if(header==null || !header.startsWith("Bearer ")) return reject(ex,HttpStatus.UNAUTHORIZED);

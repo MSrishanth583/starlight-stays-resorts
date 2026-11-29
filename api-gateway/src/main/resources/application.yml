@@ -1,11 +1,35 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
 spring:
   application:
     name: api-gateway
   cloud:
     gateway:
       routes:
+        - id: user-service-openapi
+          uri: lb://USER-SERVICE
+          predicates:
+            - Path=/v3/api-docs/user-service
+          filters:
+            - RewritePath=/v3/api-docs/user-service, /v3/api-docs
+        - id: property-service-openapi
+          uri: lb://PROPERTY-SERVICE
+          predicates:
+            - Path=/v3/api-docs/property-service
+          filters:
+            - RewritePath=/v3/api-docs/property-service, /v3/api-docs
+        - id: room-service-openapi
+          uri: lb://ROOM-SERVICE
+          predicates:
+            - Path=/v3/api-docs/room-service
+          filters:
+            - RewritePath=/v3/api-docs/room-service, /v3/api-docs
+        - id: booking-service-openapi
+          uri: lb://BOOKING-SERVICE
+          predicates:
+            - Path=/v3/api-docs/booking-service
+          filters:
+            - RewritePath=/v3/api-docs/booking-service, /v3/api-docs
         - id: user-service
           uri: lb://USER-SERVICE
           predicates:
@@ -25,7 +49,16 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: http://${EUREKA_SERVER_HOSTPORT:localhost:8761}/eureka/
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+    urls:
+      - name: User Service
+        url: /v3/api-docs/user-service
+      - name: Property Service
+        url: /v3/api-docs/property-service
+      - name: Room Service
+        url: /v3/api-docs/room-service
+      - name: Booking Service
+        url: /v3/api-docs/booking-service

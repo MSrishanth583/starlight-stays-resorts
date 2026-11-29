@@ -1,0 +1,162 @@
+# This Blueprint provisions six paid application services, MySQL, and a persistent disk.
+# Review Render billing and approve the spend before creating a Blueprint instance.
+services:
+  - type: pserv
+    name: starlight-mysql
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    dockerfilePath: ./database/Dockerfile
+    dockerContext: .
+    disk:
+      name: starlight-mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 1
+    envVars:
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
+      - key: MYSQL_DATABASE
+        value: starlight_user
+      - key: MYSQL_USER
+        value: starlight_app
+      - key: MYSQL_PASSWORD
+        generateValue: true
+
+  - type: pserv
+    name: starlight-eureka
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    dockerfilePath: ./eureka-server/Dockerfile
+    dockerContext: .
+
+  - type: pserv
+    name: starlight-user
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    dockerfilePath: ./user-service/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: EUREKA_SERVER_HOSTPORT
+        fromService:
+          type: pserv
+          name: starlight-eureka
+          property: hostport
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: starlight-mysql
+          property: host
+      - key: DB_USERNAME
+        value: starlight_app
+      - key: MYSQL_PASSWORD
+        fromService:
+          type: pserv
+          name: starlight-mysql
+          envVarKey: MYSQL_PASSWORD
+      - key: JWT_SECRET
+        generateValue: true
+
+  - type: pserv
+    name: starlight-property
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    dockerfilePath: ./property-service/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: EUREKA_SERVER_HOSTPORT
+        fromService:
+          type: pserv
+          name: starlight-eureka
+          property: hostport
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: starlight-mysql
+          property: host
+      - key: DB_USERNAME
+        value: starlight_app
+      - key: MYSQL_PASSWORD
+        fromService:
+          type: pserv
+          name: starlight-mysql
+          envVarKey: MYSQL_PASSWORD
+
+  - type: pserv
+    name: starlight-room
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    dockerfilePath: ./room-service/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: EUREKA_SERVER_HOSTPORT
+        fromService:
+          type: pserv
+          name: starlight-eureka
+          property: hostport
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: starlight-mysql
+          property: host
+      - key: DB_USERNAME
+        value: starlight_app
+      - key: MYSQL_PASSWORD
+        fromService:
+          type: pserv
+          name: starlight-mysql
+          envVarKey: MYSQL_PASSWORD
+
+  - type: pserv
+    name: starlight-booking
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    dockerfilePath: ./booking-service/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: EUREKA_SERVER_HOSTPORT
+        fromService:
+          type: pserv
+          name: starlight-eureka
+          property: hostport
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: starlight-mysql
+          property: host
+      - key: DB_USERNAME
+        value: starlight_app
+      - key: MYSQL_PASSWORD
+        fromService:
+          type: pserv
+          name: starlight-mysql
+          envVarKey: MYSQL_PASSWORD
+      - key: JWT_SECRET
+        fromService:
+          type: pserv
+          name: starlight-user
+          envVarKey: JWT_SECRET
+
+  - type: web
+    name: starlight-api-gateway
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    dockerfilePath: ./api-gateway/Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: EUREKA_SERVER_HOSTPORT
+        fromService:
+          type: pserv
+          name: starlight-eureka
+          property: hostport
+      - key: JWT_SECRET
+        fromService:
+          type: pserv
+          name: starlight-user
+          envVarKey: JWT_SECRET

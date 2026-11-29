@@ -1,0 +1,9 @@
+com\starlight\user\controller\AuthController.class
+com\starlight\user\security\JwtService.class
+com\starlight\user\repository\UserRepository.class
+com\starlight\user\controller\InternalStatsController.class
+com\starlight\user\entity\User.class
+com\starlight\user\controller\AuthController$RegisterRequest.class
+com\starlight\user\UserServiceApplication.class
+com\starlight\user\controller\AuthController$LoginRequest.class
+com\starlight\user\config\SecurityConfig.class
