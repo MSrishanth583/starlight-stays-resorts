@@ -20,6 +20,8 @@ public class PropertyController {
  @GetMapping("/{id}") public Property get(@PathVariable Long id){return repo.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Property not found"));}
  @GetMapping("/search") public List<Property> search(@RequestParam String location){return repo.findByLocationContainingIgnoreCaseAndActiveTrue(location);}
  @PutMapping("/{id}") public Property update(@PathVariable Long id,@RequestBody Property input){
+  if(input==null || input.getName()==null || input.getName().isBlank() || input.getLocation()==null || input.getLocation().isBlank())
+   throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Property name and location are required");
   Property p=get(id); p.setName(input.getName()); p.setLocation(input.getLocation()); p.setAddress(input.getAddress());
   p.setContactNumber(input.getContactNumber()); p.setDescription(input.getDescription()); p.setActive(input.isActive()); return repo.save(p);
  }

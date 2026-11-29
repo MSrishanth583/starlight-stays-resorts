@@ -1,5 +1,6 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
+
 spring:
   application:
     name: api-gateway
@@ -22,10 +23,67 @@ spring:
           uri: lb://PROPERTY-SERVICE
           predicates:
             - Path=/api/properties/**
+        - id: user-service-docs
+          uri: lb://USER-SERVICE
+          predicates:
+            - Path=/v3/api-docs/user-service
+          filters:
+            - RewritePath=/v3/api-docs/user-service, /v3/api-docs
+        - id: property-service-docs
+          uri: lb://PROPERTY-SERVICE
+          predicates:
+            - Path=/v3/api-docs/property-service
+          filters:
+            - RewritePath=/v3/api-docs/property-service, /v3/api-docs
+        - id: room-service-docs
+          uri: lb://ROOM-SERVICE
+          predicates:
+            - Path=/v3/api-docs/room-service
+          filters:
+            - RewritePath=/v3/api-docs/room-service, /v3/api-docs
+        - id: booking-service-docs
+          uri: lb://BOOKING-SERVICE
+          predicates:
+            - Path=/v3/api-docs/booking-service
+          filters:
+            - RewritePath=/v3/api-docs/booking-service, /v3/api-docs
+
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: ${EUREKA_PREFER_IP:true}
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:${RENDER_EXTERNAL_HOSTNAME:localhost}}
+    non-secure-port: ${EUREKA_NON_SECURE_PORT:${PORT:8080}}
+    non-secure-port-enabled: ${EUREKA_NON_SECURE_PORT_ENABLED:true}
+    secure-port: ${EUREKA_SECURE_PORT:443}
+    secure-port-enabled: ${EUREKA_SECURE_PORT_ENABLED:false}
+
+jwt:
+  secret: ${JWT_SECRET}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+    urls:
+      - name: user-service
+        url: /v3/api-docs/user-service
+      - name: property-service
+        url: /v3/api-docs/property-service
+      - name: room-service
+        url: /v3/api-docs/room-service
+      - name: booking-service
+        url: /v3/api-docs/booking-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

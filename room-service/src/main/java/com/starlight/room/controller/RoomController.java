@@ -1,20 +1,21 @@
-
 package com.starlight.room.controller;
 
 import com.starlight.room.entity.Room;
 import com.starlight.room.repository.RoomRepository;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
-
-import org.springframework.web.client.RestTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Stream;
 
 @RestController
@@ -23,27 +24,26 @@ public class RoomController {
 
     private final RoomRepository repo;
     private final RestTemplate restTemplate;
+    private final String propertyServiceUrl;
 
-    public RoomController(RoomRepository repo) {
+    @Autowired
+    public RoomController(
+            RoomRepository repo,
+            RestTemplate restTemplate,
+            @Value("${app.property-service.url:http://property-service}") String propertyServiceUrl) {
         this.repo = repo;
-        this.restTemplate = new RestTemplate();
+        this.restTemplate = restTemplate;
+        this.propertyServiceUrl = propertyServiceUrl;
+    }
+
+    public RoomController(RoomRepository repo, RestTemplate restTemplate) {
+        this(repo, restTemplate, "http://property-service");
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Room create(@RequestBody Room room) {
-
-        if (room.getRoomNumber() == null ||
-            room.getRoomType() == null ||
-            room.getPrice() < 0 ||
-            room.getCapacity() < 1) {
-
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Valid room number, type, price and capacity are required"
-            );
-        }
-
+        validateRoom(room);
         return repo.save(room);
     }
 
@@ -54,17 +54,14 @@ public class RoomController {
 
     @GetMapping("/{id}")
     public Room get(@PathVariable Long id) {
-
         return repo.findById(id).orElseThrow(
-            () -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Room not found"
-            )
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Room not found")
         );
     }
 
     @PutMapping("/{id}")
     public Room update(@PathVariable Long id, @RequestBody Room r) {
-
+        validateRoom(r);
         Room x = get(id);
 
         x.setRoomNumber(r.getRoomNumber());
@@ -84,7 +81,6 @@ public class RoomController {
         repo.delete(get(id));
     }
 
-    // Search rooms by location, property, type, price and capacity
     @GetMapping("/search")
     public List<Room> search(
             @RequestParam(required = false) String location,
@@ -96,35 +92,28 @@ public class RoomController {
 
         List<Long> propertyIds = new ArrayList<>();
 
-        // Find properties matching the requested location
         if (location != null && !location.isBlank()) {
-
-            String url =
-                "http://localhost:8084/api/properties/search?location="
-                + java.net.URLEncoder.encode(
-                    location,
-                    java.nio.charset.StandardCharsets.UTF_8
-                );
+            String url = propertyServiceUrl
+                    + "/api/properties/search?location="
+                    + URLEncoder.encode(location, StandardCharsets.UTF_8);
 
             try {
-                ResponseEntity<List<PropertyResponse>> response =
-                    restTemplate.exchange(
+                ResponseEntity<List<PropertyResponse>> response = restTemplate.exchange(
                         url,
                         HttpMethod.GET,
                         null,
                         new ParameterizedTypeReference<List<PropertyResponse>>() {}
-                    );
+                );
 
                 if (response.getBody() != null) {
                     for (PropertyResponse p : response.getBody()) {
                         propertyIds.add(p.getId());
                     }
                 }
-
             } catch (Exception e) {
                 throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
-                    "Unable to contact Property Service"
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        "Unable to contact Property Service"
                 );
             }
 
@@ -159,9 +148,7 @@ public class RoomController {
             s = s.filter(r -> r.getCapacity() >= capacity);
         }
 
-        return s.filter(
-            r -> "AVAILABLE".equalsIgnoreCase(r.getStatus())
-        ).toList();
+        return s.filter(r -> "AVAILABLE".equalsIgnoreCase(r.getStatus())).toList();
     }
 
     @GetMapping("/availability")
@@ -169,9 +156,20 @@ public class RoomController {
         return repo.findByStatusIgnoreCase("AVAILABLE");
     }
 
-    // Minimal response model for Property Service
-    public static class PropertyResponse {
+    private void validateRoom(Room room) {
+        if (room == null
+                || room.getRoomNumber() == null || room.getRoomNumber().isBlank()
+                || room.getRoomType() == null || room.getRoomType().isBlank()
+                || room.getPrice() < 0
+                || room.getCapacity() < 1) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Valid room number, type, price and capacity are required"
+            );
+        }
+    }
 
+    public static class PropertyResponse {
         private Long id;
 
         public Long getId() {

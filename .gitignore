@@ -1,0 +1,8 @@
+target/
+.git/
+.settings/
+.classpath
+.project
+.factorypath
+*.iml
+.env

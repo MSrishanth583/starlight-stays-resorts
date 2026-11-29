@@ -1,0 +1,13 @@
+server:
+  port: 0
+
+eureka:
+  client:
+    enabled: false
+
+jwt:
+  secret: TestOnlyJwtSecretKeyForAutomatedUnitTestsMustBeAtLeast32BytesLong
+
+app:
+  cors:
+    allowed-origins: http://localhost:3000
